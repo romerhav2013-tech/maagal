@@ -76,3 +76,21 @@ export function timeAgo(ts: string, now = new Date()): string {
 
 /** "17:00" מתוך "17:00:00" */
 export const hhmm = (t?: string | null) => (t ? t.slice(0, 5) : '');
+
+const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+
+/** "דצמבר 2026" */
+export function monthLabel(iso: string): string {
+  const d = parseISODate(iso);
+  return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+/** כל הימים בלוח החודש: משבוע שמכיל את ה-1 ועד סוף השבוע של היום האחרון (5–6 שורות) */
+export function monthGrid(iso: string): string[] {
+  const d = parseISODate(iso);
+  const first = toISODate(new Date(d.getFullYear(), d.getMonth(), 1));
+  const last = toISODate(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+  const start = startOfWeek(first);
+  const end = addDays(startOfWeek(last), 6);
+  return Array.from({ length: daysBetween(start, end) + 1 }, (_, i) => addDays(start, i));
+}

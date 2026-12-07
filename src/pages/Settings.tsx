@@ -8,12 +8,14 @@ import { useCircle } from '../state/circle';
 import { Avatar, ErrorBox, Field, Segmented, SubmitButton, toast } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { appUrl } from '../lib/paths';
+import { disablePush, enablePush, isIOS, isStandalone, pushSupported, sendTestPush, syncSubscription } from '../lib/push';
 
 export default function SettingsPage() {
   const { circle, circles, selectCircle, isAdmin } = useCircle();
   const nav = useNavigate();
 
   async function signOut() {
+    await disablePush().catch(() => {});
     await supabase.auth.signOut();
     localStorage.removeItem('maagal.circle');
     nav('/login', { replace: true });
@@ -23,6 +25,7 @@ export default function SettingsPage() {
     <div className="stack-lg">
       <h1>הגדרות ובני משפחה</h1>
       {isAdmin && <InviteCard />}
+      <PushCard />
       <MembersCard />
       <SplitCard />
       {isAdmin && <CircleNameCard />}
@@ -45,6 +48,71 @@ export default function SettingsPage() {
       <button className="btn danger block" onClick={signOut}><Icon name="logout" /> יציאה מהחשבון</button>
       <p className="small muted center">המידע נשמר בצורה מאובטחת ונגיש רק לבני המשפחה שחברים במעגל.</p>
     </div>
+  );
+}
+
+function PushCard() {
+  const supported = pushSupported();
+  const [state, setState] = useState<'loading' | 'off' | 'on' | 'denied'>('loading');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!supported) return;
+    if (Notification.permission === 'denied') { setState('denied'); return; }
+    syncSubscription().then((on) => setState(on ? 'on' : 'off')).catch(() => setState('off'));
+  }, [supported]);
+
+  async function run(fn: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try { await fn(); } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg === 'denied') setState('denied');
+      else if (msg !== 'dismissed') setError(friendlyError(err));
+    } finally { setBusy(false); }
+  }
+
+  const enable = () => run(async () => { await enablePush(); setState('on'); toast('ההתראות הופעלו'); });
+  const disable = () => run(async () => { await disablePush(); setState('off'); toast('ההתראות כובו'); });
+  const test = () => run(async () => {
+    const sent = await sendTestPush();
+    toast(sent ? 'נשלחה התראת בדיקה' : 'לא נמצא מכשיר רשום – כבו והפעילו מחדש');
+  });
+
+  return (
+    <section className="card stack" id="notifications">
+      <div className="card-head" style={{ marginBottom: 0 }}>
+        <Icon name="bell" /><h2>תזכורות בטלפון</h2>
+        {state === 'on' && <span className="tag done"><Icon name="check" /> פועל</span>}
+      </div>
+      <p className="muted small">
+        ב־8:00 בבוקר: מה יש היום – הביקורים שלך, תורים לרופא והמשימות שלך.
+        ב־20:00: מה מחכה מחר. כל אחד מקבל רק את מה ששלו.
+      </p>
+      {!supported ? (
+        isIOS() && !isStandalone() ? (
+          <div className="info-box small">
+            <b>באייפון:</b> קודם מוסיפים את מעגל למסך הבית – בספארי לוחצים על כפתור השיתוף ואז "הוספה למסך הבית".
+            פותחים את האפליקציה מהאייקון וחוזרים לכאן.
+          </div>
+        ) : <p className="small muted">הדפדפן הזה לא תומך בהתראות. נסו בכרום.</p>
+      ) : state === 'denied' ? (
+        <div className="info-box small">
+          ההתראות חסומות לאתר הזה. כדי לאפשר: לוחצים על הסמל שליד כתובת האתר ← הרשאות ← התראות ← לאפשר. ואז מרעננים את הדף.
+        </div>
+      ) : state === 'on' ? (
+        <div className="two-cols">
+          <button className="btn secondary" onClick={test} disabled={busy}>שליחת בדיקה</button>
+          <button className="btn ghost" onClick={disable} disabled={busy}>כיבוי</button>
+        </div>
+      ) : (
+        <button className="btn block" onClick={enable} disabled={busy || state === 'loading'}>
+          <Icon name="bell" /> הפעלת תזכורות בטלפון הזה
+        </button>
+      )}
+      <ErrorBox>{error}</ErrorBox>
+    </section>
   );
 }
 

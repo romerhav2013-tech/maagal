@@ -5,7 +5,7 @@ import { asset } from '../lib/paths';
 
 const TABS: { to: string; label: string; icon: IconName }[] = [
   { to: '/', label: 'בית', icon: 'home' },
-  { to: '/visits', label: 'ביקורים', icon: 'calendar' },
+  { to: '/visits', label: 'יומן', icon: 'calendar' },
   { to: '/tasks', label: 'משימות', icon: 'tasks' },
   { to: '/health', label: 'בריאות', icon: 'health' },
   { to: '/expenses', label: 'הוצאות', icon: 'wallet' },

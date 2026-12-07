@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { friendlyError, supabase } from '../lib/supabase';
 import { must, notifyChanged, useData } from '../lib/useData';
 import { signedUrls } from '../lib/images';
-import { fullDate, friendlyDate, todayISO } from '../lib/dates';
+import { fullDate, friendlyDate, hhmm, todayISO } from '../lib/dates';
 import type { DoctorVisit } from '../lib/types';
 import { useCircle } from '../state/circle';
 import { ErrorBox, Spinner, toast } from '../components/ui';
@@ -53,7 +53,7 @@ export default function DoctorVisitPage() {
       <div className="card stack">
         <div>
           <h1>{visit.doctor_name}</h1>
-          <p className="muted">{visit.specialty && `${visit.specialty} · `}{future ? `תור ${friendlyDate(visit.visit_date)}` : fullDate(visit.visit_date)}</p>
+          <p className="muted">{visit.specialty && `${visit.specialty} · `}{future ? `תור ${friendlyDate(visit.visit_date)}` : fullDate(visit.visit_date)}{visit.visit_time && ` · ${hhmm(visit.visit_time)}`}</p>
         </div>
         {visit.summary && <div><h3>{future ? 'מטרת התור' : 'סיכום'}</h3><p style={{ whiteSpace: 'pre-wrap' }}>{visit.summary}</p></div>}
         {visit.follow_up && <div className="info-box"><h3>המשך טיפול</h3><p style={{ whiteSpace: 'pre-wrap' }}>{visit.follow_up}</p></div>}

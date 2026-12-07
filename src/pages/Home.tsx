@@ -2,16 +2,17 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { must, useData } from '../lib/useData';
-import { addDays, dayName, friendlyDate, shortDate, timeAgo, todayISO } from '../lib/dates';
+import { addDays, dayName, friendlyDate, hhmm, shortDate, timeAgo, todayISO } from '../lib/dates';
 import { formatMoney, toCents } from '../lib/money';
 import { fetchLoad, LOAD_DAYS } from '../lib/loadData';
 import type { Activity, DoctorVisit, Task, Visit } from '../lib/types';
 import { useCircle } from '../state/circle';
-import { Avatar, ErrorBox, Spinner } from '../components/ui';
+import { Avatar, ErrorBox, Spinner, toast } from '../components/ui';
 import { Icon, type IconName } from '../components/Icon';
 import { DoneSheet, KIND_LABEL, VisitSheet, visitTime } from '../components/VisitSheets';
 import { TaskRow, TaskSheet } from './Tasks';
 import { SharesBar } from './Load';
+import { enablePush, pushSupported } from '../lib/push';
 
 export default function HomePage() {
   const { circle, members, myName } = useCircle();
@@ -37,6 +38,7 @@ export default function HomePage() {
   return (
     <div className="stack-lg">
       <h1>{greeting}{myName && `, ${myName}`}</h1>
+      <PushPrompt />
       <ErrorBox>{error}</ErrorBox>
       {loading && !data ? <Spinner /> : data && (
         <>
@@ -107,7 +109,7 @@ function DayCard({ title, date, data }: {
         {doctors.map((d) => (
           <Link key={d.id} to={`/health/doctor/${d.id}`} className="list-item">
             <span className="feed-icon"><Icon name="doctor" /></span>
-            <div className="grow"><strong>{date === today ? 'ביקור' : 'תור'} אצל {d.doctor_name}</strong><div className="small muted">{d.specialty}</div></div>
+            <div className="grow"><strong>{date === today ? 'ביקור' : 'תור'} אצל {d.doctor_name}</strong><div className="small muted">{[hhmm(d.visit_time), d.specialty].filter(Boolean).join(' · ')}</div></div>
           </Link>
         ))}
         {tasks.map((t) => <TaskRow key={t.id} t={t} onOpen={() => setTask(t)} />)}
@@ -173,4 +175,33 @@ function FeedItem({ a }: { a: Activity }) {
   return to
     ? <Link to={to} className="feed-item" style={{ color: 'inherit', textDecoration: 'none' }}>{body}</Link>
     : <div className="feed-item">{body}</div>;
+}
+
+const PROMPT_KEY = 'maagal.pushPrompt';
+
+/** הצעה חד־פעמית להפעיל תזכורות בטלפון */
+function PushPrompt() {
+  const [hidden, setHidden] = useState(() =>
+    !pushSupported() || Notification.permission !== 'default' || localStorage.getItem(PROMPT_KEY) === 'done');
+  if (hidden) return null;
+  const close = () => { localStorage.setItem(PROMPT_KEY, 'done'); setHidden(true); };
+  async function enable() {
+    try { await enablePush(); toast('התזכורות הופעלו'); } catch { /* אפשר להפעיל אחר כך בהגדרות */ }
+    close();
+  }
+  return (
+    <section className="card stack push-prompt">
+      <div className="row">
+        <span className="feed-icon"><Icon name="bell" /></span>
+        <div className="grow">
+          <strong>רוצה תזכורות בטלפון?</strong>
+          <p className="small muted">ב־8:00 מה יש היום, וב־20:00 מה מחכה מחר.</p>
+        </div>
+      </div>
+      <div className="two-cols">
+        <button className="btn small" onClick={enable}>כן, להפעיל</button>
+        <button className="btn ghost small" onClick={close}>לא עכשיו</button>
+      </div>
+    </section>
+  );
 }

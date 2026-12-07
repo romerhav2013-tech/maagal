@@ -23,7 +23,7 @@ export interface MedHistory {
   old_data: Record<string, unknown> | null; new_data: Record<string, unknown> | null;
 }
 export interface DoctorVisit {
-  id: string; circle_id: string; visit_date: string; doctor_name: string; specialty: string;
+  id: string; circle_id: string; visit_date: string; visit_time: string | null; doctor_name: string; specialty: string;
   summary: string; follow_up: string; attachments: string[]; created_by: string;
 }
 export interface Expense {

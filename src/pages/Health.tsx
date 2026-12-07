@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { must, useData } from '../lib/useData';
-import { friendlyDate, fullDate, todayISO } from '../lib/dates';
+import { friendlyDate, fullDate, hhmm, todayISO } from '../lib/dates';
 import type { DoctorVisit, Medication } from '../lib/types';
 import { useCircle } from '../state/circle';
 import { Empty, ErrorBox, Fab, Segmented, Spinner } from '../components/ui';
@@ -97,7 +97,7 @@ function Doctors() {
       <div className="feed-icon"><Icon name="doctor" /></div>
       <div className="grow">
         <strong>{d.doctor_name}</strong>{d.specialty && <span className="muted"> · {d.specialty}</span>}
-        <div className="small muted">{d.visit_date >= today ? friendlyDate(d.visit_date) : fullDate(d.visit_date)}
+        <div className="small muted">{d.visit_date >= today ? friendlyDate(d.visit_date) : fullDate(d.visit_date)}{d.visit_time && ` · ${hhmm(d.visit_time)}`}
           {d.attachments.length > 0 && ` · ${d.attachments.length} תמונות`}</div>
         {d.follow_up && d.visit_date < today && <div className="small" style={{ marginTop: 2 }}>המשך: {d.follow_up.slice(0, 80)}{d.follow_up.length > 80 ? '…' : ''}</div>}
       </div>

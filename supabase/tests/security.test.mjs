@@ -209,3 +209,27 @@ test('תמונות: רק חברי המעגל מעלים וצופים', async () 
   assert.ok(anon.error, 'anon downloads');
   await mich.storage.from('attachments').remove([path]);
 });
+
+test('התראות: כל אחד רואה ומוחק רק את המכשירים שלו, ואי אפשר לקרוא את רשימת התזכורות', async () => {
+  const { c: a, id: aid } = await newUser('מכשיר1');
+  const { c: b } = await newUser('מכשיר2');
+  const endpoint = `https://updates.push.services.mozilla.com/wpush/v2/test-${Date.now()}`;
+  const s = await a.rpc('save_push_subscription', { p_endpoint: endpoint, p_p256dh: 'BKey', p_auth: 'auth' });
+  assert.ifError(s.error);
+  const mine = await a.from('push_subscriptions').select('user_id, endpoint');
+  assert.deepEqual(mine.data, [{ user_id: aid, endpoint }]);
+  const theirs = await b.from('push_subscriptions').select('*');
+  assert.deepEqual(theirs.data, [], 'other user sees nothing');
+  await b.from('push_subscriptions').delete().eq('endpoint', endpoint);
+  assert.equal((await a.from('push_subscriptions').select('id')).data.length, 1, 'other user cannot delete');
+  const direct = await b.from('push_subscriptions').insert({ endpoint: endpoint + 'x', p256dh: 'k', auth: 'a' });
+  assert.ok(direct.error, 'direct insert blocked');
+  const bad = await a.rpc('save_push_subscription', { p_endpoint: 'http://evil.local/x', p_p256dh: 'k', p_auth: 'a' });
+  assert.ok(bad.error, 'non-https endpoint rejected');
+  const anon = await client().rpc('save_push_subscription', { p_endpoint: endpoint + 'y', p_p256dh: 'k', p_auth: 'a' });
+  assert.ok(anon.error, 'anon cannot register');
+  const dig = await a.rpc('reminder_digest', { p_day: '2026-01-01', p_include_tasks: true });
+  assert.ok(dig.error, 'digest is server-only');
+  await a.from('push_subscriptions').delete().eq('endpoint', endpoint);
+  assert.equal((await a.from('push_subscriptions').select('id')).data.length, 0, 'owner deletes');
+});

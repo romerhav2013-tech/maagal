@@ -49,7 +49,7 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: false,
-        includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+        includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'badge-96.png'],
         manifest: {
           name: 'מעגל – תיאום טיפול משפחתי',
           short_name: 'מעגל',
@@ -73,6 +73,7 @@ export default defineConfig(({ mode }) => {
           globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
           navigateFallback: `${base}index.html`,
           runtimeCaching: [],
+          importScripts: ['push-sw.js'], // קבלת התראות לטלפון
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,

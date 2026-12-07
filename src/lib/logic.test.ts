@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, friendlyDate, startOfWeek, timeAgo, weekDays } from './dates';
+import { addDays, friendlyDate, monthGrid, monthLabel, startOfWeek, timeAgo, weekDays } from './dates';
 import { allocate, computeBalances, formatMoney, simplifyDebts } from './money';
 import { computeLoad, pct } from './load';
 
@@ -87,5 +87,23 @@ describe('load', () => {
     expect(s.totals).toEqual({ visits: 1, tasks: 1, spent: 9950 });
     expect(pct(1, 3)).toBe(33);
     expect(pct(1, 0)).toBe(0);
+  });
+});
+
+describe('month calendar', () => {
+  it('builds full weeks around the month, starting Sunday', () => {
+    const g = monthGrid('2026-12-15'); // 1.12.2026 is a Tuesday, 31.12 is a Thursday
+    expect(g[0]).toBe('2026-11-29');
+    expect(g[g.length - 1]).toBe('2027-01-02');
+    expect(g.length % 7).toBe(0);
+    expect(g).toContain('2026-12-31');
+  });
+  it('handles a month that starts on Sunday', () => {
+    const g = monthGrid('2026-02-10'); // 1.2.2026 is a Sunday, 28 days
+    expect(g[0]).toBe('2026-02-01');
+    expect(g.length).toBe(28);
+  });
+  it('labels months in Hebrew', () => {
+    expect(monthLabel('2026-12-07')).toBe('דצמבר 2026');
   });
 });

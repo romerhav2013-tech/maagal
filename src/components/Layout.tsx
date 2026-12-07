@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useCircle } from '../state/circle';
 import { Icon, type IconName } from './Icon';
+import { asset } from '../lib/paths';
 
 const TABS: { to: string; label: string; icon: IconName }[] = [
   { to: '/', label: 'בית', icon: 'home' },
@@ -16,7 +17,7 @@ export default function Layout() {
   return (
     <div className="app">
       <header className="topbar">
-        <img src="/favicon.svg" alt="" width={34} height={34} />
+        <img src={asset('favicon.svg')} alt="" width={34} height={34} />
         <div className="title">
           <small>המעגל של</small>
           <strong>{circle?.parent_name}</strong>

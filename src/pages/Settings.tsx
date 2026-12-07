@@ -7,6 +7,7 @@ import type { Invite } from '../lib/types';
 import { useCircle } from '../state/circle';
 import { Avatar, ErrorBox, Field, Segmented, SubmitButton, toast } from '../components/ui';
 import { Icon } from '../components/Icon';
+import { appUrl } from '../lib/paths';
 
 export default function SettingsPage() {
   const { circle, circles, selectCircle, isAdmin } = useCircle();
@@ -57,7 +58,7 @@ function InviteCard() {
     await supabase.from('invites').select('*').eq('circle_id', circle!.id).eq('revoked', false)
       .gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }),
   ) as Invite[], [circle?.id]);
-  const urlOf = (token: string) => `${window.location.origin}/join/${token}`;
+  const urlOf = (token: string) => appUrl(`/join/${token}`);
 
   async function create() {
     setBusy(true);

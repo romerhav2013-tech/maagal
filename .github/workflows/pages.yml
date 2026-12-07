@@ -1,0 +1,45 @@
+# בונה את האתר בכל שינוי בענף main ומעלה אותו לענף gh-pages, שממנו GitHub Pages מפרסם
+name: פרסום ל-GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: בנייה
+        run: npm run build
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/
+          # כתובת הפרויקט והמפתח הציבורי (anon) של Supabase. הם לא סודיים: הם נכללים בכל מקרה בקוד האתר.
+          # המידע עצמו מוגן בהרשאות ברמת השורה (RLS) במסד הנתונים.
+          VITE_SUPABASE_URL: https://bncyxavwwphiypalgghj.supabase.co
+          VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJuY3l4YXZ3d3BoaXlwYWxnZ2hqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NzQxMzMsImV4cCI6MjExMjI1MDEzM30.8WfFBr7RiKC54ru6Neil7GFn7HeITANZpv8fkjDVr9o
+          VITE_DEMO_HINT: 'true'
+      - name: העלאה לענף gh-pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd dist
+          touch .nojekyll
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m "deploy ${GITHUB_SHA}"
+          git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

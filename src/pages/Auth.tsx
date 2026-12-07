@@ -3,13 +3,14 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { friendlyError, supabase } from '../lib/supabase';
 import { useAuth } from '../state/auth';
 import { ErrorBox, Field, Segmented, SubmitButton, toast } from '../components/ui';
+import { appUrl, asset } from '../lib/paths';
 
 const showDemo = import.meta.env.VITE_DEMO_HINT === 'true';
 
 function Brand({ subtitle }: { subtitle?: string }) {
   return (
     <div className="brand">
-      <img src="/icon-192.png" alt="" />
+      <img src={asset('icon-192.png')} alt="" />
       <h1>מעגל</h1>
       <p className="muted">{subtitle ?? 'מתאמים יחד את הטיפול בהורה – במקום אחד, שקוף לכל המשפחה'}</p>
     </div>
@@ -40,7 +41,7 @@ export function LoginPage() {
         if (password.length < 8) throw new Error('הסיסמה קצרה מדי (לפחות 8 תווים)');
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(), password,
-          options: { data: { display_name: name.trim() }, emailRedirectTo: window.location.origin + next },
+          options: { data: { display_name: name.trim() }, emailRedirectTo: appUrl(next) },
         });
         if (error) throw error;
         if (!data.session) setCheckEmail(true);
@@ -107,7 +108,7 @@ export function ResetRequestPage() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin + '/reset' });
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: appUrl('/reset') });
     setBusy(false);
     if (error) setError(friendlyError(error));
     else setSent(true);
@@ -147,7 +148,7 @@ export function NewPasswordPage() {
     setBusy(false);
     if (error) return setError(friendlyError(error));
     toast('הסיסמה עודכנה');
-    window.history.replaceState(null, '', '/');
+    window.history.replaceState(null, '', import.meta.env.BASE_URL);
     doneRecovering();
   }
 

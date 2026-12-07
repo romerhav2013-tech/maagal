@@ -4,6 +4,7 @@ import { friendlyError, supabase } from '../lib/supabase';
 import { useData } from '../lib/useData';
 import { useCircle } from '../state/circle';
 import { ErrorBox, Field, Spinner, SubmitButton } from '../components/ui';
+import { asset } from '../lib/paths';
 
 export function NewCirclePage({ first }: { first?: boolean }) {
   const { selectCircle, reload, myName } = useCircle();
@@ -26,7 +27,7 @@ export function NewCirclePage({ first }: { first?: boolean }) {
   return (
     <div className="auth-wrap">
       <div className="brand">
-        <img src="/icon-192.png" alt="" />
+        <img src={asset('icon-192.png')} alt="" />
         <h1>{first ? `שלום${myName ? `, ${myName}` : ''}` : 'מעגל חדש'}</h1>
         <p className="muted">מעגל הוא קבוצה של בני המשפחה סביב הורה אחד.</p>
       </div>
@@ -75,7 +76,7 @@ export function JoinPage() {
   return (
     <div className="auth-wrap">
       <div className="brand">
-        <img src="/icon-192.png" alt="" />
+        <img src={asset('icon-192.png')} alt="" />
         <h1>הזמנה למעגל</h1>
       </div>
       <div className="card stack center">

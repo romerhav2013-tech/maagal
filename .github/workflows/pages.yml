@@ -32,7 +32,7 @@ jobs:
           # המידע עצמו מוגן בהרשאות ברמת השורה (RLS) במסד הנתונים.
           VITE_SUPABASE_URL: https://bncyxavwwphiypalgghj.supabase.co
           VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJuY3l4YXZ3d3BoaXlwYWxnZ2hqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NzQxMzMsImV4cCI6MjExMjI1MDEzM30.8WfFBr7RiKC54ru6Neil7GFn7HeITANZpv8fkjDVr9o
-          VITE_DEMO_HINT: 'true'
+          VITE_DEMO_HINT: 'false'
       - name: העלאה לענף gh-pages
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

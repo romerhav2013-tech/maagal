@@ -21,7 +21,7 @@ export function Empty({ icon, children }: { icon: IconName; children: ReactNode 
 }
 
 export function Avatar({ member, size }: { member?: Member | null; size?: 'sm' | 'lg' }) {
-  const c = member?.color ?? '#999';
+  const c = member?.color ?? 'var(--m7)';
   return (
     <span className={`avatar ${size ?? ''}`} style={{ ['--c' as string]: c }} aria-hidden>
       {member?.initial ?? '?'}
@@ -32,7 +32,7 @@ export function Avatar({ member, size }: { member?: Member | null; size?: 'sm' |
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="field">
-      <span>{label} {hint && <span className="hint">· {hint}</span>}</span>
+      <span>{label}{hint && <span className="hint">{hint}</span>}</span>
       {children}
     </label>
   );

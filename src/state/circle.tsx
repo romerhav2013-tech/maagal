@@ -4,7 +4,7 @@ import type { Circle, Member, Profile, Role } from '../lib/types';
 import { useAuth } from './auth';
 
 // צבעים קבועים לפי סדר ההצטרפות (נבדקו להבחנה גם עם עיוורון צבעים)
-export const MEMBER_COLORS = ['#257de0', '#f47230', '#00b894', '#6a4ce2', '#ee7fac', '#008a17', '#8a8a8a'];
+export const MEMBER_COLORS = ['var(--m1)', 'var(--m2)', 'var(--m3)', 'var(--m4)', 'var(--m5)', 'var(--m6)', 'var(--m7)'];
 const KEY = 'maagal.circle';
 
 interface CircleState {

@@ -48,6 +48,7 @@ export default defineConfig(({ mode }) => {
       spaFallback(),
       VitePWA({
         registerType: 'autoUpdate',
+        injectRegister: false,
         includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
         manifest: {
           name: 'מעגל – תיאום טיפול משפחתי',
@@ -72,6 +73,9 @@ export default defineConfig(({ mode }) => {
           globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
           navigateFallback: `${base}index.html`,
           runtimeCaching: [],
+          cleanupOutdatedCaches: true,
+          clientsClaim: true,
+          skipWaiting: true,
         },
       }),
     ],

@@ -6,7 +6,11 @@ import '@fontsource/heebo/500.css';
 import '@fontsource/heebo/700.css';
 import '@fontsource/heebo/800.css';
 import './styles.css';
+import { registerSW } from 'virtual:pwa-register';
 import App from './App';
+
+// כשמתפרסמת גרסה חדשה – לעבור אליה מיד (טעינה מחדש אוטומטית), במקום להישאר עם עותק ישן מהמטמון
+registerSW({ immediate: true });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

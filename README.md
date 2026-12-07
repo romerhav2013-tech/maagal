@@ -17,7 +17,32 @@
 
 ---
 
-## איך מעלים את האפליקציה לאוויר מהטלפון בלבד
+## האתר
+
+**כתובת:** https://romerhav2013-tech.github.io/maagal/
+
+**כניסה לדמו:** `dana@example.com` · סיסמה `Demo1234!`
+
+**איך זה בנוי:**
+- **מסד הנתונים** הוא פרויקט Supabase בשם `maagal` (אזור Frankfurt). כבר הוגדרו בו הטבלאות, ההרשאות, אחסון התמונות, ההתחברות ונתוני הדמו.
+- **האתר** מתפרסם ב-GitHub Pages מהענף `gh-pages`. כל שינוי בענף `main` נבנה ומתפרסם אוטומטית דרך GitHub Actions (`.github/workflows/pages.yml`).
+
+### שתי הגדרות שצריך לעשות פעם אחת ב-GitHub
+
+GitHub Pages בחינם עובד רק בריפו ציבורי. הקוד יהיה גלוי, אבל **המידע של המשפחה לא**: הוא שמור ב-Supabase ומוגן בהרשאות.
+
+1. **הפיכת הריפו לציבורי:** נכנסים ל-github.com/romerhav2013-tech/maagal ← **Settings** ← גוללים למטה עד **Danger Zone** ← **Change visibility** ← **Change to public** ← מאשרים.
+2. **הפעלת Pages:** באותו מקום ב-**Settings** ← בתפריט: **Pages** ← תחת **Build and deployment** ← **Source:** בוחרים **Deploy from a branch** ← **Branch:** `gh-pages`, תיקייה `/ (root)` ← **Save**.
+
+אחרי דקה-שתיים האתר עולה בכתובת שלמעלה.
+
+> 💡 כדאי להפעיל בדפדפן "אתר למחשב" (Desktop site): ככה כפתור **Settings** של הריפו מופיע בקלות.
+
+---
+
+## הקמה מאפס בחשבון אחר (חלופה: Vercel)
+
+ההוראות כאן מיועדות למקרה שתרצו להקים את "מעגל" מחדש, למשל בחשבון אחר או על Vercel. **ההקמה הנוכחית כבר הושלמה**, ולא צריך לעשות את השלבים האלה.
 
 כל השלבים נעשים מהדפדפן בטלפון (Chrome או Safari) וכל השירותים חינמיים. זה לוקח בערך 30 דקות.
 צריך שלושה חשבונות: **GitHub** (כבר יש לך), **Supabase** (מסד הנתונים) ו-**Vercel** (האתר).
@@ -125,8 +150,7 @@
 
 הסיסמה של משתמשי הדמו מופיעה כאן, אז מסירים אותם לפני שמתחילים לשמור מידע אמיתי:
 1. ב-Supabase ← **SQL Editor** ← **New query** ← מדביקים את התוכן של `supabase/03_remove_demo.sql` ← **Run**.
-2. ב-Vercel ← הפרויקט ← **Settings** ← **Environment Variables** ← מוחקים את `VITE_DEMO_HINT`.
-3. **Deployments** ← בפריסה העליונה לוחצים ⋯ ← **Redeploy**.
+2. מסירים את הרמז על משתמש הדמו ממסך הכניסה. ב-GitHub Pages: עורכים את `.github/workflows/pages.yml` ומשנים את `VITE_DEMO_HINT: 'true'` ל-`'false'`. השמירה מפרסמת את האתר מחדש. ב-Vercel: מוחקים את `VITE_DEMO_HINT` ב-**Settings** ← **Environment Variables**, ואז **Redeploy**.
 
 ---
 

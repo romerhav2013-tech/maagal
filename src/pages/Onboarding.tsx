@@ -13,6 +13,12 @@ export function NewCirclePage({ first }: { first?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  async function signOut() {
+    await supabase.auth.signOut({ scope: 'local' });
+    localStorage.removeItem('maagal.circle');
+    nav('/login', { replace: true });
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -40,9 +46,12 @@ export function NewCirclePage({ first }: { first?: boolean }) {
         <p className="muted small center">בשלב הבא אפשר לשלוח לאחים לינק הזמנה.</p>
       </form>
       {first ? (
-        <div className="info-box" style={{ marginTop: 16 }}>
-          <b>קיבלת לינק הזמנה מאח או אחות?</b> פשוט פותחים אותו – אין צורך ליצור מעגל.
-        </div>
+        <>
+          <div className="info-box" style={{ marginTop: 16 }}>
+            <b>קיבלת לינק הזמנה מאח או אחות?</b> פשוט פותחים אותו – אין צורך ליצור מעגל.
+          </div>
+          <button className="btn ghost" style={{ marginTop: 12 }} onClick={signOut}>יציאה מהחשבון</button>
+        </>
       ) : (
         <Link to="/" className="btn ghost" style={{ marginTop: 12 }}>ביטול</Link>
       )}

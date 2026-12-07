@@ -18,7 +18,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [recovering, setRecovering] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(async ({ data }) => {
+      // החשבון נמחק (או החיבור לא תקף יותר)? יוצאים, במקום להישאר "מחוברים" למשתמש שלא קיים
+      if (data.session) {
+        const { error } = await supabase.auth.getUser();
+        if (error && (error.status === 401 || error.status === 403 || /not.?found|does not exist|invalid/i.test(error.message))) {
+          await supabase.auth.signOut({ scope: 'local' });
+          localStorage.removeItem('maagal.circle');
+          setSession(null);
+          setLoading(false);
+          return;
+        }
+      }
       setSession(data.session);
       setLoading(false);
     });

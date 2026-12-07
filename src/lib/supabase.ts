@@ -20,6 +20,7 @@ export function friendlyError(e: unknown): string {
   if (/unable to validate email|invalid format/i.test(msg)) return 'כתובת האימייל לא תקינה';
   if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) return 'אין חיבור לאינטרנט. נסו שוב בעוד רגע';
   if (/row-level security|permission denied/i.test(msg)) return 'אין הרשאה לפעולה הזו';
+  if (/foreign key|violates/i.test(msg)) return 'החשבון המחובר לא נמצא. צאו מהחשבון והיכנסו מחדש';
   if (/[֐-׿]/.test(msg)) return msg; // הודעות מהשרת שכבר כתובות בעברית
   return 'משהו השתבש. נסו שוב';
 }

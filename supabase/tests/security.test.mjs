@@ -7,7 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 import { signKey } from '../../scripts/local-gateway.mjs';
 
 const URL = process.env.SUPABASE_URL || 'http://localhost:54321';
-const ANON = signKey('anon');
+const ANON = process.env.SUPABASE_ANON_KEY || signKey('anon');
 const DEMO_CIRCLE = 'c0000000-0000-4000-8000-000000000001';
 const DANA = 'd0000000-0000-4000-8000-000000000001';
 const YOSSI = 'd0000000-0000-4000-8000-000000000002';

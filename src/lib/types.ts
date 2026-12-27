@@ -11,8 +11,10 @@ export interface Invite { id: string; circle_id: string; token: string; expires_
 export interface Visit {
   id: string; circle_id: string; user_id: string; visit_date: string;
   start_time: string | null; end_time: string | null;
-  kind: 'visit' | 'shift'; status: 'planned' | 'done'; note: string | null; created_by: string;
+  kind: 'visit' | 'shift' | 'take'; status: 'planned' | 'done'; note: string | null; created_by: string;
+  person_id: string | null;   // ריק = ההורה של המעגל
 }
+export interface CarePerson { id: string; circle_id: string; name: string; created_by: string; created_at: string }
 export interface Medication {
   id: string; circle_id: string; name: string; dosage: string; times: string[];
   instructions: string; active: boolean; created_at: string; updated_at: string;

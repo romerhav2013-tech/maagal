@@ -2,17 +2,18 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { must, useData } from '../lib/useData';
-import { addDays, dayName, friendlyDate, hhmm, shortDate, timeAgo, todayISO } from '../lib/dates';
+import { addDays, dayName, friendlyDate, hhmm, parseISODate, shortDate, shortMonth, timeAgo, todayISO } from '../lib/dates';
 import { formatMoney, toCents } from '../lib/money';
 import { fetchLoad, LOAD_DAYS } from '../lib/loadData';
 import type { Activity, DoctorVisit, Task, Visit } from '../lib/types';
 import { useCircle } from '../state/circle';
 import { Avatar, ErrorBox, Spinner, toast } from '../components/ui';
 import { Icon, type IconName } from '../components/Icon';
-import { DoneSheet, KIND_LABEL, VisitSheet, visitTime } from '../components/VisitSheets';
+import { DONE_LABEL, DoneSheet, useVisitLabel, VisitSheet, visitTime } from '../components/VisitSheets';
 import { TaskRow, TaskSheet } from './Tasks';
 import { SharesBar } from './Load';
 import { enablePush, pushSupported } from '../lib/push';
+import { DoctorSheet } from '../components/DoctorSheet';
 
 export default function HomePage() {
   const { circle, members, myName } = useCircle();
@@ -44,6 +45,7 @@ export default function HomePage() {
         <>
           <DayCard title="היום" date={today} data={data} />
           <DayCard title="מחר" date={tomorrow} data={data} />
+          <UpcomingCard />
           {load.data && (
             <Link to="/load" className="card" style={{ display: 'block', color: 'inherit', textDecoration: 'none' }}>
               <div className="card-head"><Icon name="chart" /><h2>{LOAD_DAYS} הימים האחרונים</h2><Icon name="chevronL" size={22} /></div>
@@ -79,6 +81,7 @@ function DayCard({ title, date, data }: {
   const [visitSheet, setVisitSheet] = useState<{ visit?: Visit; date?: string } | null>(null);
   const [doneFor, setDoneFor] = useState<Visit | null>(null);
   const [task, setTask] = useState<Task | null>(null);
+  const label = useVisitLabel();
   const visits = data.visits.filter((v) => v.visit_date === date);
   const doctors = data.doctors.filter((d) => d.visit_date === date);
   const tasks = data.tasks.filter((t) => (date === today ? t.due_date! <= today : t.due_date === date));
@@ -96,13 +99,13 @@ function DayCard({ title, date, data }: {
             <button className="visit-row" onClick={() => setVisitSheet({ visit: v })}>
               <Avatar member={member(v.user_id)} />
               <div className="spacer">
-                <strong>{KIND_LABEL[v.kind]} · {member(v.user_id)?.name}</strong>
+                <strong>{label(v)} · {member(v.user_id)?.name}</strong>
                 <div className="small muted">{visitTime(v) || 'בלי שעה מוגדרת'}</div>
               </div>
               {v.status === 'done' && <span className="tag done"><Icon name="check" /> התקיים</span>}
             </button>
             {v.user_id === me?.user_id && v.status === 'planned' && date === today && (
-              <button className="btn small" onClick={() => setDoneFor(v)}>ביקרתי</button>
+              <button className="btn small" onClick={() => setDoneFor(v)}>{DONE_LABEL[v.kind]}</button>
             )}
           </div>
         ))}
@@ -127,7 +130,8 @@ function DayCard({ title, date, data }: {
 }
 
 function FeedItem({ a }: { a: Activity }) {
-  const { nameOf, member } = useCircle();
+  const { nameOf, member, circle } = useCircle();
+  const parentName = circle?.parent_name ?? '';
   const d = a.data as Record<string, string>;
   let icon: IconName = 'heart';
   let text = '';
@@ -137,11 +141,13 @@ function FeedItem({ a }: { a: Activity }) {
   switch (a.kind) {
     case 'visit_planned':
       icon = 'calendar'; to = '/visits';
-      text = `${d.kind === 'shift' ? 'תורנות חדשה' : 'ביקור חדש'} ביומן: ${nameOf(d.user_id)}, ${when}`;
+      text = d.kind === 'take' ? `חדש ביומן – לקחת את ${d.person || parentName}: ${nameOf(d.user_id)}, ${when}`
+        : `${d.kind === 'shift' ? 'תורנות חדשה' : 'ביקור חדש'} ביומן${d.person ? ` (${d.person})` : ''}: ${nameOf(d.user_id)}, ${when}`;
       break;
     case 'visit_done':
       icon = 'check'; to = '/visits';
-      text = `${d.kind === 'shift' ? 'תורנות הסתיימה' : 'ביקור התקיים'}: ${nameOf(d.user_id)}, ${when}`;
+      text = d.kind === 'take' ? `בוצע – לקחת את ${d.person || parentName}: ${nameOf(d.user_id)}, ${when}`
+        : `${d.kind === 'shift' ? 'תורנות הסתיימה' : 'ביקור התקיים'}${d.person ? ` (${d.person})` : ''}: ${nameOf(d.user_id)}, ${when}`;
       note = d.note || null;
       break;
     case 'med_created': icon = 'pill'; to = `/health/med/${d.id}`; text = `תרופה חדשה ברשימה: ${d.name}`; note = d.reason || null; break;
@@ -202,6 +208,44 @@ function PushPrompt() {
         <button className="btn small" onClick={enable}>כן, להפעיל</button>
         <button className="btn ghost small" onClick={close}>לא עכשיו</button>
       </div>
+    </section>
+  );
+}
+
+/** התורים הבאים לרופאים – לפי תאריך */
+function UpcomingCard() {
+  const { circle } = useCircle();
+  const today = todayISO();
+  const [adding, setAdding] = useState(false);
+  const { data } = useData(async () => must(
+    await supabase.from('doctor_visits').select('*').eq('circle_id', circle!.id).gte('visit_date', today)
+      .order('visit_date').order('visit_time', { nullsFirst: false }).limit(6),
+  ) as DoctorVisit[], [circle?.id, today]);
+
+  return (
+    <section className="card tight" aria-label="התורים הבאים">
+      <div className="card-head" style={{ marginBottom: 2 }}>
+        <Icon name="doctor" /><h2>התורים הבאים</h2>
+        <Link to="/health?tab=doctors" className="small" style={{ fontWeight: 600 }}>הכול</Link>
+      </div>
+      {data && data.length === 0 && <p className="muted small" style={{ padding: '6px 0' }}>אין תורים קרובים.</p>}
+      <div className="list">
+        {(data ?? []).map((d) => (
+          <Link key={d.id} to={`/health/doctor/${d.id}`} className="list-item">
+            <span className="date-badge" aria-hidden>
+              <b>{parseISODate(d.visit_date).getDate()}</b>
+              <small>{shortMonth(d.visit_date)}</small>
+            </span>
+            <div className="grow">
+              <strong>{d.doctor_name}</strong>{d.specialty && <span className="muted"> · {d.specialty}</span>}
+              <div className="small muted">{friendlyDate(d.visit_date)}{d.visit_time && ` · ${hhmm(d.visit_time)}`}</div>
+            </div>
+            <Icon name="chevronL" size={22} />
+          </Link>
+        ))}
+      </div>
+      <button className="add-slot" onClick={() => setAdding(true)}><Icon name="plus" size={20} /> תור חדש</button>
+      {adding && <DoctorSheet onClose={() => setAdding(false)} />}
     </section>
   );
 }

@@ -233,3 +233,27 @@ test('התראות: כל אחד רואה ומוחק רק את המכשירים �
   await a.from('push_subscriptions').delete().eq('endpoint', endpoint);
   assert.equal((await a.from('push_subscriptions').select('id')).data.length, 0, 'owner deletes');
 });
+
+test('אנשים במעגל: רק חברי המעגל רואים, ואי אפשר לשייך אדם ממעגל אחר', async () => {
+  const { c: a, id: aid } = await newUser('הורה1');
+  const { c: b, id: bid } = await newUser('זר3');
+  const { data: ca, error: e1 } = await a.rpc('create_circle', { p_parent_name: 'סבתא' });
+  assert.ifError(e1);
+  const { data: cb } = await b.rpc('create_circle', { p_parent_name: 'סבא' });
+  const { data: emily, error: e2 } = await a.from('care_people').insert({ circle_id: ca, name: 'אמילי' }).select().single();
+  assert.ifError(e2);
+  assert.equal(emily.created_by, aid);
+  assert.deepEqual((await b.from('care_people').select('*')).data, [], 'outsider sees nothing');
+  assert.deepEqual((await client().from('care_people').select('*')).data ?? [], [], 'anon sees nothing');
+  const bad = await b.from('care_people').insert({ circle_id: ca, name: 'פולש' });
+  assert.ok(bad.error, 'outsider cannot add to circle');
+  const ok = await a.from('visits').insert({ circle_id: ca, user_id: aid, visit_date: '2026-12-30', kind: 'take', person_id: emily.id });
+  assert.ifError(ok.error);
+  const cross = await b.from('visits').insert({ circle_id: cb, user_id: bid, visit_date: '2026-12-30', kind: 'take', person_id: emily.id });
+  assert.ok(cross.error, 'person from another circle rejected');
+  const del = await b.from('care_people').delete().eq('id', emily.id);
+  assert.equal((await a.from('care_people').select('id')).data.length, 1, 'outsider cannot delete');
+  const badKind = await a.from('visits').insert({ circle_id: ca, user_id: aid, visit_date: '2026-12-30', kind: 'party' });
+  assert.ok(badKind.error, 'unknown kind rejected');
+  void del;
+});

@@ -5,8 +5,66 @@ import { fullDate, hhmm, todayISO, dayName } from '../lib/dates';
 import type { Visit } from '../lib/types';
 import { useCircle } from '../state/circle';
 import { ErrorBox, Field, MemberPicker, Segmented, Sheet, SubmitButton, toast } from './ui';
+import { Icon } from './Icon';
 
-export const KIND_LABEL = { visit: 'ביקור', shift: 'תורנות' } as const;
+export const KIND_LABEL = { visit: 'ביקור', shift: 'תורנות', take: 'לקחת' } as const;
+export const DONE_LABEL = { visit: 'ביקרתי', shift: 'סיימתי', take: 'לקחתי' } as const;
+
+/** "ביקור", "ביקור אצל אמילי", "לקחת את אמילי" – לפי סוג הרישום ועל מי מדובר */
+export function useVisitLabel() {
+  const { people, personName } = useCircle();
+  return (v: Pick<Visit, 'kind' | 'person_id'>) => {
+    if (v.kind === 'take') return `לקחת את ${personName(v.person_id)}`;
+    if (!people.length && !v.person_id) return KIND_LABEL[v.kind];
+    return v.kind === 'shift' ? `תורנות עם ${personName(v.person_id)}` : `ביקור אצל ${personName(v.person_id)}`;
+  };
+}
+
+/** בחירה על מי מדובר: ההורה או אדם נוסף מהמעגל, כולל הוספה מהירה של שם */
+export function PersonPicker({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
+  const { circle, people, reload } = useCircle();
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function add() {
+    const n = name.trim();
+    if (!n) return;
+    setBusy(true);
+    setError(null);
+    const { data, error } = await supabase.from('care_people').insert({ circle_id: circle!.id, name: n }).select('id').single();
+    setBusy(false);
+    if (error) return setError(friendlyError(error));
+    await reload();
+    onChange(data.id);
+    setName('');
+    setAdding(false);
+  }
+
+  return (
+    <>
+      <div className="chips" role="group">
+        <button type="button" className="chip" aria-pressed={value === null} onClick={() => onChange(null)}>{circle?.parent_name}</button>
+        {people.map((p) => (
+          <button key={p.id} type="button" className="chip" aria-pressed={value === p.id} onClick={() => onChange(p.id)}>{p.name}</button>
+        ))}
+        {!adding && (
+          <button type="button" className="chip add-chip" onClick={() => setAdding(true)}><Icon name="plus" size={18} /> מישהו אחר</button>
+        )}
+      </div>
+      {adding && (
+        <div className="row">
+          <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoFocus
+            placeholder="שם, למשל אמילי" aria-label="שם"
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
+          <button type="button" className="btn small" onClick={add} disabled={busy || !name.trim()}>הוספה</button>
+        </div>
+      )}
+      <ErrorBox>{error}</ErrorBox>
+    </>
+  );
+}
 
 export function visitTime(v: Pick<Visit, 'start_time' | 'end_time'>) {
   if (!v.start_time) return '';
@@ -24,6 +82,7 @@ export function VisitSheet({ visit, date, onClose }: { visit?: Visit; date?: str
   const [form, setForm] = useState({
     visit_date: visit?.visit_date ?? date ?? todayISO(),
     kind: visit?.kind ?? 'visit',
+    person_id: visit?.person_id ?? null,
     user_id: visit?.user_id ?? me?.user_id ?? null,
     start_time: hhmm(visit?.start_time),
     end_time: hhmm(visit?.end_time),
@@ -40,7 +99,7 @@ export function VisitSheet({ visit, date, onClose }: { visit?: Visit; date?: str
     if (!form.user_id) return setError('צריך לבחור מי מגיע');
     setBusy(true);
     const row = {
-      visit_date: form.visit_date, kind: form.kind, user_id: form.user_id,
+      visit_date: form.visit_date, kind: form.kind, person_id: form.person_id, user_id: form.user_id,
       start_time: form.start_time || null, end_time: form.end_time || null,
       status: form.status, note: form.note.trim() || null,
     };
@@ -64,11 +123,15 @@ export function VisitSheet({ visit, date, onClose }: { visit?: Visit; date?: str
   }
 
   return (
-    <Sheet title={visit ? 'פרטי הביקור' : 'הרשמה ליומן'} onClose={onClose}>
+    <Sheet title={visit ? 'פרטי הרישום' : 'הרשמה ליומן'} onClose={onClose}>
       <form className="stack" onSubmit={submit}>
         <fieldset disabled={!editable} className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
           <Segmented label="סוג" value={form.kind} onChange={(v) => set('kind', v)}
-            options={[{ value: 'visit', label: 'ביקור' }, { value: 'shift', label: 'תורנות (לילה / יום)' }]} />
+            options={[{ value: 'visit', label: 'ביקור' }, { value: 'shift', label: 'תורנות' }, { value: 'take', label: 'לקחת' }]} />
+          <div className="field">
+            <span>{form.kind === 'take' ? 'את מי לוקחים?' : form.kind === 'shift' ? 'עם מי?' : 'אצל מי?'}</span>
+            <PersonPicker value={form.person_id} onChange={(v) => set('person_id', v)} />
+          </div>
           <Field label="תאריך" hint={dayName(form.visit_date)}>
             <input type="date" value={form.visit_date} onChange={(e) => set('visit_date', e.target.value)} required />
           </Field>
@@ -77,7 +140,7 @@ export function VisitSheet({ visit, date, onClose }: { visit?: Visit; date?: str
             <Field label="עד שעה"><input type="time" value={form.end_time} onChange={(e) => set('end_time', e.target.value)} /></Field>
           </div>
           <div className="field">
-            <span>מי מגיע?</span>
+            <span>{form.kind === 'take' ? 'מי לוקח?' : 'מי מגיע?'}</span>
             <MemberPicker members={members} value={form.user_id} onChange={(v) => set('user_id', v)} />
           </div>
           {(visit || form.visit_date <= todayISO()) && (
@@ -85,7 +148,7 @@ export function VisitSheet({ visit, date, onClose }: { visit?: Visit; date?: str
               <label className="row" style={{ minHeight: 48 }}>
                 <input type="checkbox" style={{ width: 26, height: 26 }} checked={form.status === 'done'}
                   onChange={(e) => set('status', e.target.checked ? 'done' : 'planned')} />
-                <b>הביקור התקיים</b>
+                <b>{form.kind === 'take' ? 'בוצע' : form.kind === 'shift' ? 'התורנות התקיימה' : 'הביקור התקיים'}</b>
               </label>
               <Field label="הערה" hint="מצב רוח, מה היה חסר">
                 <textarea value={form.note} onChange={(e) => set('note', e.target.value)} maxLength={1000} />
@@ -115,13 +178,13 @@ export function DoneSheet({ visit, onClose }: { visit: Visit; onClose: () => voi
     const { error } = await supabase.from('visits').update({ status: 'done', note: note.trim() || null }).eq('id', visit.id);
     setBusy(false);
     if (error) return setError(friendlyError(error));
-    toast('תודה! הביקור סומן');
+    toast('תודה! סומן ביומן');
     notifyChanged();
     onClose();
   }
 
   return (
-    <Sheet title={visit.kind === 'shift' ? 'סיימתי תורנות' : 'ביקרתי'} onClose={onClose}>
+    <Sheet title={visit.kind === 'shift' ? 'סיימתי תורנות' : DONE_LABEL[visit.kind]} onClose={onClose}>
       <form className="stack" onSubmit={submit}>
         <p className="muted">{fullDate(visit.visit_date)} {visitTime(visit) && `· ${visitTime(visit)}`}</p>
         <Field label={`איך היה? (לא חובה)`} hint="זה יופיע בעדכונים לכל המשפחה">

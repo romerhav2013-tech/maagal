@@ -94,3 +94,8 @@ export function monthGrid(iso: string): string[] {
   const end = addDays(startOfWeek(last), 6);
   return Array.from({ length: daysBetween(start, end) + 1 }, (_, i) => addDays(start, i));
 }
+
+/** "דצמ׳" */
+export function shortMonth(iso: string): string {
+  return ['ינו׳', 'פבר׳', 'מרץ', 'אפר׳', 'מאי', 'יוני', 'יולי', 'אוג׳', 'ספט׳', 'אוק׳', 'נוב׳', 'דצמ׳'][parseISODate(iso).getMonth()];
+}

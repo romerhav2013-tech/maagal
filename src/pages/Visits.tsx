@@ -7,7 +7,7 @@ import type { DoctorVisit, Task, Visit } from '../lib/types';
 import { useCircle } from '../state/circle';
 import { Avatar, ErrorBox, Segmented, Spinner } from '../components/ui';
 import { Icon } from '../components/Icon';
-import { DoneSheet, KIND_LABEL, VisitSheet, visitTime } from '../components/VisitSheets';
+import { DONE_LABEL, DoneSheet, useVisitLabel, VisitSheet, visitTime } from '../components/VisitSheets';
 import { TaskRow, TaskSheet } from './Tasks';
 
 type View = 'week' | 'month';
@@ -140,6 +140,7 @@ function DayCard({ date, agenda, onVisit, onDone, onTask, onAdd }: {
   date: string; agenda: Agenda; onVisit: (v: Visit) => void; onDone: (v: Visit) => void; onTask: (t: Task) => void; onAdd: (d: string) => void;
 }) {
   const { member, me } = useCircle();
+  const label = useVisitLabel();
   const today = todayISO();
   const { visits, doctors, tasks } = agenda;
   return (
@@ -159,13 +160,13 @@ function DayCard({ date, agenda, onVisit, onDone, onTask, onAdd }: {
                 <Avatar member={m} />
                 <div className="spacer">
                   <strong>{m?.name}</strong>
-                  <div className="muted small">{KIND_LABEL[v.kind]} {visitTime(v) && `· ${visitTime(v)}`}</div>
+                  <div className="muted small">{label(v)} {visitTime(v) && `· ${visitTime(v)}`}</div>
                   {v.note && <div className="small" style={{ marginTop: 2 }}>{v.note}</div>}
                 </div>
                 {v.status === 'done' && <span className="tag done"><Icon name="check" /> התקיים</span>}
               </button>
               {mine && v.status === 'planned' && v.visit_date <= today && (
-                <button className="btn small" onClick={() => onDone(v)}>ביקרתי</button>
+                <button className="btn small" onClick={() => onDone(v)}>{DONE_LABEL[v.kind]}</button>
               )}
             </div>
           );

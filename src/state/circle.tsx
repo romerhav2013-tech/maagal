@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
-import type { Circle, Member, Profile, Role } from '../lib/types';
+import type { CarePerson, Circle, Member, Profile, Role } from '../lib/types';
 import { useAuth } from './auth';
 
 // צבעים קבועים לפי סדר ההצטרפות (נבדקו להבחנה גם עם עיוורון צבעים)
@@ -12,6 +12,8 @@ interface CircleState {
   circles: Circle[];
   circle: Circle | null;
   members: Member[];           // חברים פעילים
+  people: CarePerson[];        // אנשים נוספים במעגל (חוץ מההורה)
+  personName: (id: string | null | undefined) => string;  // ריק = ההורה
   allMembers: Member[];        // כולל מי שעזב (לשמות בהיסטוריה ובחובות)
   me: Member | null;
   isAdmin: boolean;
@@ -31,6 +33,7 @@ export function CircleProvider({ children }: { children: ReactNode }) {
   const [currentId, setCurrentId] = useState<string | null>(() => localStorage.getItem(KEY));
   const [allMembers, setAllMembers] = useState<Member[]>([]);
   const [myName, setMyName] = useState('');
+  const [people, setPeople] = useState<CarePerson[]>([]);
 
   const reload = useCallback(async () => {
     if (!userId) return;
@@ -47,7 +50,11 @@ export function CircleProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(KEY, chosen.id);
     }
     if (chosen) {
-      const { data: ms } = await supabase.from('circle_members').select('*').eq('circle_id', chosen.id).order('joined_at');
+      const [{ data: ms }, { data: pp }] = await Promise.all([
+        supabase.from('circle_members').select('*').eq('circle_id', chosen.id).order('joined_at'),
+        supabase.from('care_people').select('*').eq('circle_id', chosen.id).order('created_at'),
+      ]);
+      setPeople((pp ?? []) as CarePerson[]);
       const ids = (ms ?? []).map((m) => m.user_id);
       const { data: ps } = await supabase.from('profiles').select('*').in('id', ids);
       const names = new Map((ps ?? []).map((p: Profile) => [p.id, p.display_name]));
@@ -61,6 +68,7 @@ export function CircleProvider({ children }: { children: ReactNode }) {
       }));
     } else {
       setAllMembers([]);
+      setPeople([]);
     }
     setLoading(false);
   }, [userId, currentId]);
@@ -71,16 +79,18 @@ export function CircleProvider({ children }: { children: ReactNode }) {
     const members = allMembers.filter((m) => !m.left_at);
     const byId = new Map(allMembers.map((m) => [m.user_id, m]));
     const me = members.find((m) => m.user_id === userId) ?? null;
+    const circle = circles.find((c) => c.id === currentId) ?? null;
+    const peopleById = new Map(people.map((p) => [p.id, p.name]));
     return {
-      loading, circles, allMembers, members, me, myName,
-      circle: circles.find((c) => c.id === currentId) ?? null,
+      loading, circles, allMembers, members, me, myName, people, circle,
+      personName: (id) => (id ? peopleById.get(id) ?? 'לא ידוע' : circle?.parent_name ?? ''),
       isAdmin: me?.role === 'admin',
       member: (id) => (id ? byId.get(id) ?? null : null),
       nameOf: (id) => (id ? byId.get(id)?.name ?? 'לא ידוע' : ''),
       selectCircle: (id) => { localStorage.setItem(KEY, id); setLoading(true); setCurrentId(id); },
       reload,
     };
-  }, [loading, circles, allMembers, userId, currentId, myName, reload]);
+  }, [loading, circles, allMembers, people, userId, currentId, myName, reload]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

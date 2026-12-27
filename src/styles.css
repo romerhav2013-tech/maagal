@@ -200,6 +200,8 @@ p { margin: 0; }
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px;
   border-radius: 22px; border: 1.5px solid var(--line); background: var(--surface); cursor: pointer; font-weight: 500;
 }
+.add-chip { border-style: dashed; color: var(--primary); }
+.chip svg { width: 18px; height: 18px; }
 .chip[aria-pressed='true'] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); font-weight: 700; }
 .error-box { background: var(--danger-soft); color: var(--danger); border-radius: 12px; padding: 12px 14px; font-weight: 500; }
 .info-box { background: var(--primary-soft); color: var(--info-ink); border-radius: 12px; padding: 12px 14px; }
@@ -271,6 +273,13 @@ p { margin: 0; }
 .m-task { width: 9px; height: 3px; border-radius: 2px; background: var(--ink-2); }
 .month-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .month-legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+.date-badge {
+  flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  width: 44px; height: 48px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); line-height: 1.1;
+}
+.date-badge b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.date-badge small { font-size: 0.72rem; font-weight: 600; }
 
 /* ---------- משימות ---------- */
 .check {

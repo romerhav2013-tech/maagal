@@ -27,6 +27,7 @@ export default function SettingsPage() {
       {isAdmin && <InviteCard />}
       <PushCard />
       <MembersCard />
+      <PeopleCard />
       <SplitCard />
       {isAdmin && <CircleNameCard />}
       <ProfileCard />
@@ -111,6 +112,57 @@ function PushCard() {
           <Icon name="bell" /> הפעלת תזכורות בטלפון הזה
         </button>
       )}
+      <ErrorBox>{error}</ErrorBox>
+    </section>
+  );
+}
+
+function PeopleCard() {
+  const { circle, people, me, isAdmin, reload, nameOf } = useCircle();
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function add(e: FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setBusy(true);
+    setError(null);
+    const { error } = await supabase.from('care_people').insert({ circle_id: circle!.id, name: name.trim() });
+    setBusy(false);
+    if (error) return setError(friendlyError(error));
+    setName('');
+    await reload();
+    toast('נוסף למעגל');
+  }
+
+  async function remove(id: string, n: string) {
+    if (!confirm(`להסיר את ${n} מהמעגל? רישומים קיימים ביומן יישארו, בלי השם.`)) return;
+    const { error } = await supabase.from('care_people').delete().eq('id', id);
+    if (error) return setError(friendlyError(error));
+    await reload();
+    toast('הוסר');
+  }
+
+  return (
+    <section className="card stack">
+      <div className="card-head" style={{ marginBottom: 0 }}><Icon name="heart" /><h2>על מי שומרים</h2></div>
+      <p className="muted small">חוץ מ{circle?.parent_name} אפשר להוסיף עוד אנשים (למשל ילדה שצריך לקחת). ביומן בוחרים את מי לוקחים או אצל מי מבקרים.</p>
+      <div className="list">
+        <div className="list-item"><span className="grow"><strong>{circle?.parent_name}</strong></span><span className="tag">המעגל של</span></div>
+        {people.map((p) => (
+          <div key={p.id} className="list-item">
+            <span className="grow"><strong>{p.name}</strong><div className="small muted">נוסף על ידי {nameOf(p.created_by)}</div></span>
+            {(isAdmin || p.created_by === me?.user_id) && (
+              <button className="icon-btn" onClick={() => remove(p.id, p.name)} aria-label={`הסרת ${p.name}`}><Icon name="trash" /></button>
+            )}
+          </div>
+        ))}
+      </div>
+      <form className="row" onSubmit={add}>
+        <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="שם, למשל אמילי" aria-label="שם להוספה" />
+        <button className="btn small" disabled={busy || !name.trim()}><Icon name="plus" size={20} /> הוספה</button>
+      </form>
       <ErrorBox>{error}</ErrorBox>
     </section>
   );

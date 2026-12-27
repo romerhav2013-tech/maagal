@@ -40,13 +40,21 @@ export async function syncSubscription(): Promise<boolean> {
   return true;
 }
 
+/** הרשמה מחדש: מבטלים את ההרשמה הקיימת (שאולי פגה) ונרשמים מחדש לשירות ההתראות */
+async function freshSubscription(): Promise<PushSubscription> {
+  const reg = await navigator.serviceWorker.ready;
+  const old = await reg.pushManager.getSubscription();
+  if (old) {
+    await supabase.from('push_subscriptions').delete().eq('endpoint', old.endpoint);
+    await old.unsubscribe().catch(() => {});
+  }
+  return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(KEY!) });
+}
+
 export async function enablePush(): Promise<void> {
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') throw new Error(perm === 'denied' ? 'denied' : 'dismissed');
-  const reg = await navigator.serviceWorker.ready;
-  const sub = (await reg.pushManager.getSubscription())
-    ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(KEY!) }));
-  await save(sub);
+  await save(await freshSubscription());
 }
 
 export async function disablePush(): Promise<void> {
@@ -56,8 +64,17 @@ export async function disablePush(): Promise<void> {
   await sub.unsubscribe();
 }
 
-export async function sendTestPush(): Promise<number> {
+async function invokeTest(): Promise<number> {
   const { data, error } = await supabase.functions.invoke('reminders', { body: { mode: 'test' } });
   if (error) throw error;
   return (data as { sent: number }).sent;
+}
+
+/** שולח התראת בדיקה. אם אין לאן לשלוח (ההרשמה פגה) – נרשמים מחדש ומנסים שוב */
+export async function sendTestPush(): Promise<number> {
+  const sent = await invokeTest();
+  if (sent > 0) return sent;
+  if (Notification.permission !== 'granted') return 0;
+  await save(await freshSubscription());
+  return invokeTest();
 }

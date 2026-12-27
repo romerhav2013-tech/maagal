@@ -78,7 +78,8 @@ function PushCard() {
   const disable = () => run(async () => { await disablePush(); setState('off'); toast('ההתראות כובו'); });
   const test = () => run(async () => {
     const sent = await sendTestPush();
-    toast(sent ? 'נשלחה התראת בדיקה' : 'לא נמצא מכשיר רשום – כבו והפעילו מחדש');
+    if (sent) toast('נשלחה התראת בדיקה – אמורה להגיע תוך כמה שניות');
+    else setError('לא הצלחנו לשלוח לטלפון הזה. לחצו "כיבוי" ואז "הפעלת תזכורות" ונסו שוב.');
   });
 
   return (
@@ -111,6 +112,12 @@ function PushCard() {
         <button className="btn block" onClick={enable} disabled={busy || state === 'loading'}>
           <Icon name="bell" /> הפעלת תזכורות בטלפון הזה
         </button>
+      )}
+      {state === 'on' && (
+        <p className="small muted">
+          הבדיקה נשלחה אבל לא הגיעה? בהגדרות הטלפון ← אפליקציות ← Chrome (או "מעגל") ← התראות – לוודא שהן מותרות,
+          ושמצב "נא לא להפריע" כבוי.
+        </p>
       )}
       <ErrorBox>{error}</ErrorBox>
     </section>

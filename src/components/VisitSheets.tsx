@@ -78,7 +78,7 @@ export function canEditVisit(v: Visit, me: string | undefined, isAdmin: boolean)
 
 /** הוספה / עריכה של ביקור או תורנות */
 export function VisitSheet({ visit, date, onClose }: { visit?: Visit; date?: string; onClose: () => void }) {
-  const { circle, members, me, isAdmin } = useCircle();
+  const { circle, members, me, isAdmin, peopleEnabled } = useCircle();
   const [form, setForm] = useState({
     visit_date: visit?.visit_date ?? date ?? todayISO(),
     kind: visit?.kind ?? 'visit',
@@ -129,11 +129,11 @@ export function VisitSheet({ visit, date, onClose }: { visit?: Visit; date?: str
       <form className="stack" onSubmit={submit}>
         <fieldset disabled={!editable} className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
           <Segmented label="סוג" value={form.kind} onChange={(v) => set('kind', v)}
-            options={[{ value: 'visit', label: 'ביקור' }, { value: 'shift', label: 'תורנות' }, { value: 'take', label: 'לקחת' }]} />
-          <div className="field">
+            options={[{ value: 'visit', label: 'ביקור' }, { value: 'shift', label: 'תורנות' }, ...(peopleEnabled ? [{ value: 'take' as const, label: 'לקחת' }] : [])]} />
+          {peopleEnabled && <div className="field">
             <span>{form.kind === 'take' ? 'את מי לוקחים?' : form.kind === 'shift' ? 'עם מי?' : 'אצל מי?'}</span>
             <PersonPicker value={form.person_id} onChange={(v) => set('person_id', v)} />
-          </div>
+          </div>}
           <Field label="תאריך" hint={dayName(form.visit_date)}>
             <input type="date" value={form.visit_date} onChange={(e) => set('visit_date', e.target.value)} required />
           </Field>

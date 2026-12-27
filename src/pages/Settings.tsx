@@ -11,7 +11,7 @@ import { appUrl } from '../lib/paths';
 import { disablePush, enablePush, isIOS, isStandalone, pushSupported, sendTestPush, syncSubscription } from '../lib/push';
 
 export default function SettingsPage() {
-  const { circle, circles, selectCircle, isAdmin } = useCircle();
+  const { circle, circles, selectCircle, isAdmin, peopleEnabled } = useCircle();
   const nav = useNavigate();
 
   async function signOut() {
@@ -27,7 +27,7 @@ export default function SettingsPage() {
       {isAdmin && <InviteCard />}
       <PushCard />
       <MembersCard />
-      <PeopleCard />
+      {peopleEnabled && <PeopleCard />}
       <SplitCard />
       {isAdmin && <CircleNameCard />}
       <ProfileCard />

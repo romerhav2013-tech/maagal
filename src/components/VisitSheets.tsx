@@ -99,7 +99,9 @@ export function VisitSheet({ visit, date, onClose }: { visit?: Visit; date?: str
     if (!form.user_id) return setError('צריך לבחור מי מגיע');
     setBusy(true);
     const row = {
-      visit_date: form.visit_date, kind: form.kind, person_id: form.person_id, user_id: form.user_id,
+      visit_date: form.visit_date, kind: form.kind, user_id: form.user_id,
+      // נשלח רק כשנבחר אדם, כדי שרישום רגיל יעבוד גם לפני עדכון מסד הנתונים
+      ...(form.person_id || visit?.person_id ? { person_id: form.person_id } : {}),
       start_time: form.start_time || null, end_time: form.end_time || null,
       status: form.status, note: form.note.trim() || null,
     };

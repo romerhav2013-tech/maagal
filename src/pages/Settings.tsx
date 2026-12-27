@@ -8,7 +8,7 @@ import { useCircle } from '../state/circle';
 import { Avatar, ErrorBox, Field, Segmented, SubmitButton, toast } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { appUrl } from '../lib/paths';
-import { disablePush, enablePush, isIOS, isStandalone, pushSupported, sendTestPush, syncSubscription } from '../lib/push';
+import { disablePush, enablePush, isIOS, isStandalone, localTestNotification, pushDiagnostics, pushSupported, sendTestPush, syncSubscription } from '../lib/push';
 
 export default function SettingsPage() {
   const { circle, circles, selectCircle, isAdmin, peopleEnabled } = useCircle();
@@ -57,9 +57,11 @@ function PushCard() {
   const [state, setState] = useState<'loading' | 'off' | 'on' | 'denied'>('loading');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [diag, setDiag] = useState('');
 
   useEffect(() => {
     if (!supported) return;
+    pushDiagnostics().then(setDiag).catch(() => {});
     if (Notification.permission === 'denied') { setState('denied'); return; }
     syncSubscription().then((on) => setState(on ? 'on' : 'off')).catch(() => setState('off'));
   }, [supported]);
@@ -76,6 +78,10 @@ function PushCard() {
 
   const enable = () => run(async () => { await enablePush(); setState('on'); toast('ההתראות הופעלו'); });
   const disable = () => run(async () => { await disablePush(); setState('off'); toast('ההתראות כובו'); });
+  const local = () => run(async () => {
+    await localTestNotification();
+    toast('הוצגה בדיקה מקומית – בדקו את שורת ההתראות');
+  });
   const test = () => run(async () => {
     const sent = await sendTestPush();
     if (sent) toast('נשלחה התראת בדיקה – אמורה להגיע תוך כמה שניות');
@@ -113,6 +119,9 @@ function PushCard() {
           <Icon name="bell" /> הפעלת תזכורות בטלפון הזה
         </button>
       )}
+      {supported && state === 'on' && (
+        <button className="btn ghost small" onClick={local} disabled={busy}>בדיקה מקומית (בלי שרת)</button>
+      )}
       {state === 'on' && (
         <p className="small muted">
           הבדיקה נשלחה אבל לא הגיעה? בהגדרות הטלפון ← אפליקציות ← Chrome (או "מעגל") ← התראות – לוודא שהן מותרות,
@@ -120,6 +129,7 @@ function PushCard() {
         </p>
       )}
       <ErrorBox>{error}</ErrorBox>
+      {diag && <p className="small muted" style={{ fontSize: '0.75rem' }}>{diag}</p>}
     </section>
   );
 }

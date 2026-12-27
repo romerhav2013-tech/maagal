@@ -78,3 +78,20 @@ export async function sendTestPush(): Promise<number> {
   await save(await freshSubscription());
   return invokeTest();
 }
+
+/** בדיקה מקומית: מציג התראה ישירות מהטלפון, בלי השרת – כדי לדעת אם הטלפון חוסם הצגה */
+export async function localTestNotification(): Promise<void> {
+  const reg = await navigator.serviceWorker.ready;
+  await reg.showNotification('מעגל – בדיקה מקומית', {
+    body: 'אם רואים את זה, הטלפון מציג התראות של מעגל.', tag: 'local-test', dir: 'rtl', lang: 'he',
+    icon: `${import.meta.env.BASE_URL}icon-192.png`, badge: `${import.meta.env.BASE_URL}badge-96.png`,
+  });
+}
+
+/** פרטים קצרים לאבחון */
+export async function pushDiagnostics(): Promise<string> {
+  const sub = await currentSubscription().catch(() => null);
+  let host = 'אין';
+  try { if (sub) host = new URL(sub.endpoint).host; } catch { /* */ }
+  return `הרשאה: ${Notification.permission} · מסך הבית: ${isStandalone() ? 'כן' : 'לא'} · מכשיר רשום: ${host}`;
+}

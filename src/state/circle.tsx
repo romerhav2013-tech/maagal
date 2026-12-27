@@ -14,6 +14,8 @@ interface CircleState {
   members: Member[];           // חברים פעילים
   people: CarePerson[];        // אנשים נוספים במעגל (חוץ מההורה)
   peopleEnabled: boolean;      // מסד הנתונים כבר תומך באנשים נוספים ובסוג "לקחת"
+  doctorPeopleEnabled: boolean; // אפשר לבחור למי תור אצל רופא
+  forWhom: (personId: string | null | undefined) => string;  // שם האדם, רק כשיש במעגל יותר מאדם אחד
   personName: (id: string | null | undefined) => string;  // ריק = ההורה
   allMembers: Member[];        // כולל מי שעזב (לשמות בהיסטוריה ובחובות)
   me: Member | null;
@@ -36,6 +38,7 @@ export function CircleProvider({ children }: { children: ReactNode }) {
   const [myName, setMyName] = useState('');
   const [people, setPeople] = useState<CarePerson[]>([]);
   const [peopleEnabled, setPeopleEnabled] = useState(false);
+  const [doctorPeopleEnabled, setDoctorPeopleEnabled] = useState(false);
 
   const reload = useCallback(async () => {
     if (!userId) return;
@@ -52,12 +55,14 @@ export function CircleProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(KEY, chosen.id);
     }
     if (chosen) {
-      const [{ data: ms }, { data: pp, error: pe }] = await Promise.all([
+      const [{ data: ms }, { data: pp, error: pe }, { error: de }] = await Promise.all([
         supabase.from('circle_members').select('*').eq('circle_id', chosen.id).order('joined_at'),
         supabase.from('care_people').select('*').eq('circle_id', chosen.id).order('created_at'),
+        supabase.from('doctor_visits').select('person_id').limit(0),
       ]);
       setPeople((pp ?? []) as CarePerson[]);
       setPeopleEnabled(!pe);
+      setDoctorPeopleEnabled(!pe && !de);
       const ids = (ms ?? []).map((m) => m.user_id);
       const { data: ps } = await supabase.from('profiles').select('*').in('id', ids);
       const names = new Map((ps ?? []).map((p: Profile) => [p.id, p.display_name]));
@@ -85,7 +90,8 @@ export function CircleProvider({ children }: { children: ReactNode }) {
     const circle = circles.find((c) => c.id === currentId) ?? null;
     const peopleById = new Map(people.map((p) => [p.id, p.name]));
     return {
-      loading, circles, allMembers, members, me, myName, people, peopleEnabled, circle,
+      loading, circles, allMembers, members, me, myName, people, peopleEnabled, doctorPeopleEnabled, circle,
+      forWhom: (id) => (people.length ? (id ? peopleById.get(id) ?? 'לא ידוע' : circle?.parent_name ?? '') : ''),
       personName: (id) => (id ? peopleById.get(id) ?? 'לא ידוע' : circle?.parent_name ?? ''),
       isAdmin: me?.role === 'admin',
       member: (id) => (id ? byId.get(id) ?? null : null),
@@ -93,7 +99,7 @@ export function CircleProvider({ children }: { children: ReactNode }) {
       selectCircle: (id) => { localStorage.setItem(KEY, id); setLoading(true); setCurrentId(id); },
       reload,
     };
-  }, [loading, circles, allMembers, people, peopleEnabled, userId, currentId, myName, reload]);
+  }, [loading, circles, allMembers, people, peopleEnabled, doctorPeopleEnabled, userId, currentId, myName, reload]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -7,9 +7,11 @@ import type { DoctorVisit } from '../lib/types';
 import { useCircle } from '../state/circle';
 import { ErrorBox, Field, Sheet, SubmitButton, toast } from './ui';
 import { Icon } from './Icon';
+import { PersonPicker } from './VisitSheets';
 
 export function DoctorSheet({ visit, onClose, onSaved }: { visit?: DoctorVisit; onClose: () => void; onSaved?: (id: string) => void }) {
-  const { circle } = useCircle();
+  const { circle, doctorPeopleEnabled } = useCircle();
+  const [personId, setPersonId] = useState<string | null>(visit?.person_id ?? null);
   const [form, setForm] = useState({
     visit_date: visit?.visit_date ?? todayISO(),
     visit_time: visit?.visit_time ? visit.visit_time.slice(0, 5) : '',
@@ -35,6 +37,7 @@ export function DoctorSheet({ visit, onClose, onSaved }: { visit?: DoctorVisit; 
         ...form, visit_time: form.visit_time || null, doctor_name: form.doctor_name.trim(), specialty: form.specialty.trim(),
         summary: form.summary.trim(), follow_up: form.follow_up.trim(),
         attachments: [...(visit?.attachments ?? []), ...paths],
+        ...(personId || visit?.person_id ? { person_id: personId } : {}),
       };
       const res = visit
         ? await supabase.from('doctor_visits').update(row).eq('id', visit.id).select('id').single()
@@ -55,6 +58,12 @@ export function DoctorSheet({ visit, onClose, onSaved }: { visit?: DoctorVisit; 
   return (
     <Sheet title={visit ? 'עריכת ביקור אצל רופא' : 'ביקור אצל רופא'} onClose={onClose}>
       <form className="stack" onSubmit={submit}>
+        {doctorPeopleEnabled && (
+          <div className="field">
+            <span>למי התור?</span>
+            <PersonPicker value={personId} onChange={setPersonId} />
+          </div>
+        )}
         <div className="two-cols">
           <Field label="תאריך">
             <input type="date" value={form.visit_date} onChange={(e) => set('visit_date', e.target.value)} required />

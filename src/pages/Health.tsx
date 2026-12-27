@@ -83,7 +83,7 @@ function MedCard({ m }: { m: Medication }) {
 }
 
 function Doctors() {
-  const { circle } = useCircle();
+  const { circle, forWhom } = useCircle();
   const [adding, setAdding] = useState(false);
   const today = todayISO();
   const { data, loading, error } = useData(async () => must(
@@ -97,7 +97,7 @@ function Doctors() {
       <div className="feed-icon"><Icon name="doctor" /></div>
       <div className="grow">
         <strong>{d.doctor_name}</strong>{d.specialty && <span className="muted"> · {d.specialty}</span>}
-        <div className="small muted">{d.visit_date >= today ? friendlyDate(d.visit_date) : fullDate(d.visit_date)}{d.visit_time && ` · ${hhmm(d.visit_time)}`}
+        <div className="small muted">{forWhom(d.person_id) && `${forWhom(d.person_id)} · `}{d.visit_date >= today ? friendlyDate(d.visit_date) : fullDate(d.visit_date)}{d.visit_time && ` · ${hhmm(d.visit_time)}`}
           {d.attachments.length > 0 && ` · ${d.attachments.length} תמונות`}</div>
         {d.follow_up && d.visit_date < today && <div className="small" style={{ marginTop: 2 }}>המשך: {d.follow_up.slice(0, 80)}{d.follow_up.length > 80 ? '…' : ''}</div>}
       </div>

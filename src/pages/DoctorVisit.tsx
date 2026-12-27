@@ -12,7 +12,7 @@ import { DoctorSheet } from '../components/DoctorSheet';
 
 export default function DoctorVisitPage() {
   const { id = '' } = useParams();
-  const { nameOf, me, isAdmin } = useCircle();
+  const { nameOf, me, isAdmin, forWhom } = useCircle();
   const nav = useNavigate();
   const [edit, setEdit] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -53,7 +53,7 @@ export default function DoctorVisitPage() {
       <div className="card stack">
         <div>
           <h1>{visit.doctor_name}</h1>
-          <p className="muted">{visit.specialty && `${visit.specialty} · `}{future ? `תור ${friendlyDate(visit.visit_date)}` : fullDate(visit.visit_date)}{visit.visit_time && ` · ${hhmm(visit.visit_time)}`}</p>
+          <p className="muted">{forWhom(visit.person_id) && `${forWhom(visit.person_id)} · `}{visit.specialty && `${visit.specialty} · `}{future ? `תור ${friendlyDate(visit.visit_date)}` : fullDate(visit.visit_date)}{visit.visit_time && ` · ${hhmm(visit.visit_time)}`}</p>
         </div>
         {visit.summary && <div><h3>{future ? 'מטרת התור' : 'סיכום'}</h3><p style={{ whiteSpace: 'pre-wrap' }}>{visit.summary}</p></div>}
         {visit.follow_up && <div className="info-box"><h3>המשך טיפול</h3><p style={{ whiteSpace: 'pre-wrap' }}>{visit.follow_up}</p></div>}

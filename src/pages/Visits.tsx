@@ -139,7 +139,7 @@ function MonthGrid({ days, anchor, selected, onSelect, agendaOf }: {
 function DayCard({ date, agenda, onVisit, onDone, onTask, onAdd }: {
   date: string; agenda: Agenda; onVisit: (v: Visit) => void; onDone: (v: Visit) => void; onTask: (t: Task) => void; onAdd: (d: string) => void;
 }) {
-  const { member, me } = useCircle();
+  const { member, me, forWhom } = useCircle();
   const label = useVisitLabel();
   const today = todayISO();
   const { visits, doctors, tasks } = agenda;
@@ -176,7 +176,7 @@ function DayCard({ date, agenda, onVisit, onDone, onTask, onAdd }: {
             <span className="feed-icon"><Icon name="doctor" /></span>
             <div className="grow">
               <strong>{date >= today ? 'תור' : 'ביקור'} אצל {d.doctor_name}</strong>
-              <div className="small muted">{[hhmm(d.visit_time), d.specialty].filter(Boolean).join(' · ') || 'רופא'}</div>
+              <div className="small muted">{[forWhom(d.person_id), hhmm(d.visit_time), d.specialty].filter(Boolean).join(' · ') || 'רופא'}</div>
             </div>
             <Icon name="chevronL" size={22} />
           </Link>

@@ -82,6 +82,7 @@ function DayCard({ title, date, data }: {
   const [doneFor, setDoneFor] = useState<Visit | null>(null);
   const [task, setTask] = useState<Task | null>(null);
   const label = useVisitLabel();
+  const { forWhom } = useCircle();
   const visits = data.visits.filter((v) => v.visit_date === date);
   const doctors = data.doctors.filter((d) => d.visit_date === date);
   const tasks = data.tasks.filter((t) => (date === today ? t.due_date! <= today : t.due_date === date));
@@ -112,7 +113,7 @@ function DayCard({ title, date, data }: {
         {doctors.map((d) => (
           <Link key={d.id} to={`/health/doctor/${d.id}`} className="list-item">
             <span className="feed-icon"><Icon name="doctor" /></span>
-            <div className="grow"><strong>{date === today ? 'ביקור' : 'תור'} אצל {d.doctor_name}</strong><div className="small muted">{[hhmm(d.visit_time), d.specialty].filter(Boolean).join(' · ')}</div></div>
+            <div className="grow"><strong>{date === today ? 'ביקור' : 'תור'} אצל {d.doctor_name}</strong><div className="small muted">{[forWhom(d.person_id), hhmm(d.visit_time), d.specialty].filter(Boolean).join(' · ')}</div></div>
           </Link>
         ))}
         {tasks.map((t) => <TaskRow key={t.id} t={t} onOpen={() => setTask(t)} />)}
@@ -214,13 +215,16 @@ function PushPrompt() {
 
 /** התורים הבאים לרופאים – לפי תאריך */
 function UpcomingCard() {
-  const { circle } = useCircle();
+  const { circle, people, forWhom, doctorPeopleEnabled } = useCircle();
   const today = todayISO();
   const [adding, setAdding] = useState(false);
+  const [who, setWho] = useState<string>('all');  // 'all' | 'parent' | person id
   const { data } = useData(async () => must(
     await supabase.from('doctor_visits').select('*').eq('circle_id', circle!.id).gte('visit_date', today)
-      .order('visit_date').order('visit_time', { nullsFirst: false }).limit(6),
+      .order('visit_date').order('visit_time', { nullsFirst: false }).limit(30),
   ) as DoctorVisit[], [circle?.id, today]);
+
+  const shown = (data ?? []).filter((d) => who === 'all' || (who === 'parent' ? !d.person_id : d.person_id === who)).slice(0, 6);
 
   return (
     <section className="card tight" aria-label="התורים הבאים">
@@ -228,9 +232,16 @@ function UpcomingCard() {
         <Icon name="doctor" /><h2>התורים הבאים</h2>
         <Link to="/health?tab=doctors" className="small" style={{ fontWeight: 600 }}>הכול</Link>
       </div>
-      {data && data.length === 0 && <p className="muted small" style={{ padding: '6px 0' }}>אין תורים קרובים.</p>}
+      {doctorPeopleEnabled && people.length > 0 && (
+        <div className="chips" role="group" aria-label="סינון לפי אדם" style={{ margin: '6px 0' }}>
+          {[['all', 'הכול'], ['parent', circle?.parent_name ?? ''], ...people.map((p) => [p.id, p.name])].map(([v, l]) => (
+            <button key={v} type="button" className="chip" aria-pressed={who === v} onClick={() => setWho(v)}>{l}</button>
+          ))}
+        </div>
+      )}
+      {shown.length === 0 && data && <p className="muted small" style={{ padding: '6px 0' }}>אין תורים קרובים.</p>}
       <div className="list">
-        {(data ?? []).map((d) => (
+        {shown.map((d) => (
           <Link key={d.id} to={`/health/doctor/${d.id}`} className="list-item">
             <span className="date-badge" aria-hidden>
               <b>{parseISODate(d.visit_date).getDate()}</b>
@@ -238,7 +249,7 @@ function UpcomingCard() {
             </span>
             <div className="grow">
               <strong>{d.doctor_name}</strong>{d.specialty && <span className="muted"> · {d.specialty}</span>}
-              <div className="small muted">{friendlyDate(d.visit_date)}{d.visit_time && ` · ${hhmm(d.visit_time)}`}</div>
+              <div className="small muted">{[forWhom(d.person_id), friendlyDate(d.visit_date), hhmm(d.visit_time)].filter(Boolean).join(' · ')}</div>
             </div>
             <Icon name="chevronL" size={22} />
           </Link>
